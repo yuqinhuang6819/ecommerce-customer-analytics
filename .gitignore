@@ -1,0 +1,15 @@
+# Virtuelle Umgebung
+.venv/
+
+# Rohdaten (Kaggle-Lizenz, nicht committen)
+data/raw/
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
+
+# Bereinigte Daten (werden vom Notebook erzeugt)
+data/processed/
+
+# Notizen für den KI-Assistenten
+CLAUDE.md
