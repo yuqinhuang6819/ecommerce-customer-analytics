@@ -7,13 +7,15 @@ Engagement und Adoption fallen weg, weil der Datensatz keine Besuchs-, Klick- od
 
 Datengrundlage: `data/processed/orders_clean.csv` (1 Zeile pro Bestellung) und `items_clean.csv` (1 Zeile pro Artikel), Bestellungen von Januar 2017 bis August 2018.
 
+„Gelieferte Bestellungen“ heißt in diesem Dokument immer: `is_delivered = true`.
+
 ---
 
 ## Task Success: Lieferleistung
 
 ### 1. Verspätungsquote
 - **Formel:** Anzahl `is_late = true` / Anzahl gelieferte Bestellungen
-- **Basis:** Status `delivered` **und** Zustelldatum vorhanden
+- **Basis:** `is_delivered = true` (Status `delivered` **und** Zustelldatum vorhanden, 96.203 Bestellungen)
 - **Verspätet heißt:** Zustellung nach dem versprochenen Datum (Vergleich nur nach Tagen, Zustellung am versprochenen Tag = pünktlich)
 - **Grund:** zeigt, wie oft Olist das Lieferversprechen nicht hält
 
