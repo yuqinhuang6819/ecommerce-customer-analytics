@@ -1,6 +1,6 @@
 # KPI-Definitionen
 
-Leitfrage: **Wie gut ist das Liefererlebnis der Kunden, und wo sollte Olist ansetzen?**
+Leitfrage: **Wie hängt die Lieferleistung mit der Kundenzufriedenheit zusammen, und wo (Regionen, Kategorien, Verkäufer) sollte Olist ansetzen?**
 
 Orientierung: HEART-Framework (Google). Genutzt werden drei Bereiche: **Task Success**, **Happiness** und **Retention**.
 Engagement und Adoption fallen weg, weil der Datensatz keine Besuchs-, Klick- oder Funktionsdaten enthält.
@@ -50,9 +50,11 @@ Datengrundlage: `data/processed/orders_clean.csv` (1 Zeile pro Bestellung) und `
 ## Retention: Wiederkauf
 
 ### 6. Wiederkaufrate
-- **Formel:** Anzahl Kunden mit mindestens 2 Bestellungen / Anzahl aller Kunden
+- **Formel:** Anzahl Kunden mit Käufen an mindestens 2 verschiedenen Tagen / Anzahl aller Kunden
 - **Kunde:** `customer_unique_id` (nicht `customer_id`, die ist pro Bestellung neu)
 - **Basis:** nur gelieferte Bestellungen, denn eine stornierte Bestellung ist kein echter Kauf
+- **Warum Kauftage statt Bestellungen:** Viele Kunden haben mehrere Bestellungen am selben Tag. Das ist meist ein Einkauf, der aufgeteilt wurde. Mit „mindestens 2 Bestellungen“ wären es 2.789 Wiederkäufer (3,0 %), mit „mindestens 2 Kauftagen“ 2.005 (2,2 %) von 93.096 Kunden.
+- **Prüfung der Grenze:** Zwischen erstem und zweitem Kauftag liegen im Median 74 Tage, nur 108 Kunden kaufen innerhalb von 1–3 Tagen erneut (mögliche Nachbestellung). Mit einem Mindestabstand von 4 bzw. 8 Tagen liegt die Rate bei 2,0 % bzw. 1,9 %. Das Ergebnis hängt also kaum von der Grenze ab.
 - **Grenze:** Kunden mit Kauf kurz vor Ende des Zeitraums (August 2018) hatten kaum Zeit für einen zweiten Kauf. Die Rate ist deshalb eher zu niedrig.
 - **Rolle:** nur kurz und beschreibend
 
