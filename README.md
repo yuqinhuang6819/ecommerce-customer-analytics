@@ -97,4 +97,4 @@ ecommerce-customer-analytics/
 3. Notebooks `01` und `02` im Ordner `notebooks/` ausführen → `data/processed/`
 4. PostgreSQL: Datenbank `olist` anlegen, dann aus dem Projektordner:
    `psql -U postgres -d olist -f sql/01_create_tables.sql` · `02_load_data.sql` · `03_analysis.sql`
-5. Power BI Desktop: `powerbi/olist_dashboard.pbip` öffnen (Datenquelle: PostgreSQL, `localhost`, Datenbank `olist`) → **Refresh**. Für die Karte muss unter *Options → Preview features* „Shape map visual“ aktiviert sein.
+5. Power BI Desktop: `powerbi/olist_dashboard.pbip` öffnen (Datenquelle: PostgreSQL, `localhost`, Datenbank `olist`) → **Refresh**.
