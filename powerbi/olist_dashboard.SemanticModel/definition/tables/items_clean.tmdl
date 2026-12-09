@@ -1,0 +1,100 @@
+table items_clean
+	lineageTag: fac3568b-8d2a-4ed7-9858-65081b6de6f7
+
+	column order_id
+		dataType: string
+		lineageTag: f70e3177-de90-4cea-8f37-749148bcef36
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_item_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 0b8b18cf-ab3d-4815-9560-121523cf4330
+		summarizeBy: sum
+		sourceColumn: order_item_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_id
+		dataType: string
+		lineageTag: eb367542-2318-482f-82c0-d557b4200544
+		summarizeBy: none
+		sourceColumn: product_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column seller_id
+		dataType: string
+		lineageTag: 43dec6fa-99e7-437c-80bb-02fad30cb2f9
+		summarizeBy: none
+		sourceColumn: seller_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column shipping_limit_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 67dd0b89-6417-46ef-9416-0cd9251d4217
+		summarizeBy: none
+		sourceColumn: shipping_limit_date
+
+		variation Variation
+			isDefault
+			relationship: 0e17cdc3-ed29-45bf-a678-bc996d04a9b1
+			defaultHierarchy: LocalDateTable_566a6f2e-d6e7-4d43-b11a-31ecd5cd6a82.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column price
+		dataType: double
+		lineageTag: d50ecbb4-f8f3-499c-9676-7725f8723d20
+		summarizeBy: sum
+		sourceColumn: price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column freight_value
+		dataType: double
+		lineageTag: e097e06d-3456-4c11-bf22-70d0294b6581
+		summarizeBy: sum
+		sourceColumn: freight_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column category
+		dataType: string
+		lineageTag: 46681b55-5f1d-4d7d-a674-1468b0dca5b0
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = Automatic
+
+	column seller_state
+		dataType: string
+		lineageTag: b12bd8da-a5b5-4c4f-827e-a8e237ba46b8
+		summarizeBy: none
+		sourceColumn: seller_state
+
+		annotation SummarizationSetBy = Automatic
+
+	partition items_clean = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "olist"),
+				    public_items_clean = Source{[Schema="public",Item="items_clean"]}[Data],
+				    #"Removed Columns" = Table.RemoveColumns(public_items_clean,{"public.orders_clean"})
+				in
+				    #"Removed Columns"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

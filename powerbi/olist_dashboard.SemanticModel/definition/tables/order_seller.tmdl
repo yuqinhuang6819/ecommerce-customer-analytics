@@ -1,0 +1,62 @@
+table order_seller
+	lineageTag: 2b814934-e9bf-44ae-8be0-227405b90896
+
+	column order_id
+		dataType: string
+		lineageTag: cf592a6f-0be3-4118-9ed5-396961d4b05e
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column seller_id
+		dataType: string
+		lineageTag: 641fef77-1d55-4909-9a5c-98b00760f582
+		summarizeBy: none
+		sourceColumn: seller_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column seller_state
+		dataType: string
+		lineageTag: f314207e-0e69-42c7-9cb1-f16593cd51bf
+		summarizeBy: none
+		sourceColumn: seller_state
+
+		annotation SummarizationSetBy = Automatic
+
+	/// TRUE, wenn der Verkäufer mind. 30 Lieferungen und eine Verspätungsquote über 13,6 % (doppelter Durchschnitt) hat
+	column Problem-Verkaeufer =
+			VAR lieferungen = CALCULATE([Geliefert], ALLEXCEPT(order_seller, order_seller[seller_id]))
+			VAR quote = CALCULATE([Verspaetungsquote], ALLEXCEPT(order_seller, order_seller[seller_id]))
+			RETURN lieferungen >= 30 && quote > 0.136
+		dataType: boolean
+		lineageTag: 8dc450a8-bd07-4ee3-bd87-54e41b6a7ea0
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Erste 8 Zeichen der Verkäufer-ID (kürzer in der Tabelle)
+	column 'Verkaeufer kurz' = LEFT(order_seller[seller_id], 8)
+		dataType: string
+		lineageTag: 831b29af-c56e-4429-a64c-d997b5f80019
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition order_seller = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "olist"),
+				    public_items_clean = Source{[Schema="public",Item="items_clean"]}[Data],
+				    #"Removed Columns" = Table.RemoveColumns(public_items_clean,{"public.orders_clean"}),
+				    #"Removed Other Columns" = Table.SelectColumns(#"Removed Columns",{"order_id", "seller_id", "seller_state"}),
+				    #"Removed Duplicates" = Table.Distinct(#"Removed Other Columns")
+				in
+				    #"Removed Duplicates"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

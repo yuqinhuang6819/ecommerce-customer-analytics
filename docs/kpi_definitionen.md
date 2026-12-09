@@ -5,6 +5,8 @@ Leitfrage: **Wie hängt die Lieferleistung mit der Kundenzufriedenheit zusammen,
 Orientierung: HEART-Framework (Google). Genutzt werden drei Bereiche: **Task Success**, **Happiness** und **Retention**.
 Engagement und Adoption fallen weg, weil der Datensatz keine Besuchs-, Klick- oder Funktionsdaten enthält.
 
+Aufbau: Abschnitt 1–7 sind die Kern-KPIs. Abschnitt 8 beschreibt abgeleitete Kennzahlen, die im Dashboard zusätzlich genutzt werden, um konkrete Fragen zu beantworten (Vergleiche, Anteile, Schwellen).
+
 Datengrundlage: `data/processed/orders_clean.csv` (1 Zeile pro Bestellung) und `items_clean.csv` (1 Zeile pro Artikel), Bestellungen von Januar 2017 bis August 2018.
 
 „Gelieferte Bestellungen“ heißt in diesem Dokument immer: `is_delivered = true`.
@@ -57,6 +59,7 @@ Datengrundlage: `data/processed/orders_clean.csv` (1 Zeile pro Bestellung) und `
 - **Prüfung der Grenze:** Zwischen erstem und zweitem Kauftag liegen im Median 74 Tage, nur 108 Kunden kaufen innerhalb von 1–3 Tagen erneut (mögliche Nachbestellung). Mit einem Mindestabstand von 4 bzw. 8 Tagen liegt die Rate bei 2,0 % bzw. 1,9 %. Das Ergebnis hängt also kaum von der Grenze ab.
 - **Grenze:** Kunden mit Kauf kurz vor Ende des Zeitraums (August 2018) hatten kaum Zeit für einen zweiten Kauf. Die Rate ist deshalb eher zu niedrig.
 - **Rolle:** nur kurz und beschreibend
+- **Nur in SQL** (`sql/03_analysis.sql`, Abfrage 8), **nicht im Dashboard:** Bei 2,2 % sind die Gruppen nach Region, Verkäufer oder Monat zu klein für einen sinnvollen Vergleich.
 
 ---
 
@@ -66,6 +69,21 @@ Datengrundlage: `data/processed/orders_clean.csv` (1 Zeile pro Bestellung) und `
 - **Formel:** Anzahl `order_id`
 - **Basis:** je nach Auswertung alle oder nur gelieferte Bestellungen, immer dazuschreiben
 - **Grund:** zeigt die Größe einer Gruppe und hilft, kleine Gruppen zu erkennen
+
+---
+
+## 8. Abgeleitete Kennzahlen im Dashboard
+
+| Kennzahl | Formel | Basis | Seite | Measure |
+|---|---|---|---|---|
+| Score-Differenz | Review-Score pünktlich − Review-Score verspätet | gelieferte Bestellungen mit Review | 2 | `Score Differenz` |
+| Anteil 4–5 Sterne | Anzahl Score 4 oder 5 / Anzahl mit Review | gelieferte Bestellungen mit Review | 2 | `Anteil 4-5 Sterne` |
+| Sterne-Verteilung | Anteil je Stern (1–5), getrennt nach Lieferstatus bzw. Verspätungsgruppe | gelieferte Bestellungen mit Review | 2 | `Anteil Sterne`, `Anteil schlecht` |
+| Anteil Fokus-Bundesstaaten | verspätete Bestellungen in RJ, BA, ES, CE / alle verspäteten | verspätete Bestellungen | 3 | `Anteil Fokus-Staaten` |
+| Anteil Problem-Verkäufer | verspätete Bestellungen von Problem-Verkäufern / alle verspäteten | verspätete Bestellungen | 3 | `Anteil Problem-Verkaeufer` |
+| Anteil nur 1–3 Tage verspätet | verspätete mit `delay_days` ≤ 3 / alle verspäteten | verspätete Bestellungen | 3 | `Anteil 1-3 Tage verspaetet` |
+
+Die Anteile an allen Verspätungen zeigen, wie viel der Verspätungen auf eine Gruppe entfällt. Sie zeigen einen Zusammenhang, keine Ursache.
 
 ---
 
@@ -87,6 +105,19 @@ Kategorie und Verkäufer kommen aus `items_clean`, weil eine Bestellung mehrere 
 
 ## Regeln
 
-- **Mindestgröße:** Verkäufer werden erst ab **30 gelieferten Bestellungen** verglichen. Bei kleinen Gruppen ist eine Quote vor allem Zufall.
+- **Mindestgröße:** Verkäufer ab 30, Bundesstaaten ab 100 gelieferten Bestellungen (Measure `Verspaetungsquote (mind. 100)`). Beides sind Faustregeln, damit kleine Gruppen nicht nur durch Zufall auffallen.
 - **Basis immer angeben:** Jede Zahl mit Basis nennen (z. B. „von 96.203 gelieferten Bestellungen“).
 - **Zusammenhang, nicht Ursache:** Die KPIs zeigen, ob Lieferung und Zufriedenheit zusammenhängen. Sie beweisen nicht, dass die Verspätung die schlechte Bewertung verursacht.
+- **Fokus-Bundesstaaten:** Bundesstaaten, die sowohl in den Top 10 nach Anzahl verspäteter Bestellungen als auch in den Top 10 nach Verspätungsquote liegen: RJ, BA, ES, CE.
+- **Problem-Verkäufer:** mindestens 30 gelieferte Bestellungen und Verspätungsquote über 13,6 % (= doppelter Durchschnitt von 6,8 %). Das trifft auf 53 Verkäufer zu. Die Liste ist ein Hinweis zum Prüfen, kein Urteil: Bei kleinen Zahlen spielt Zufall mit, und die Ursache kann auch woanders liegen (z. B. Region oder Versanddienstleister).
+- **Seite 3 (Handlungsfelder)** nutzt immer den gesamten Zeitraum, ohne Filter, damit die festen Gruppen (Fokus-Bundesstaaten, Problem-Verkäufer) zu den Zahlen passen.
+
+---
+
+## Welche Kennzahl auf welcher Seite?
+
+| Seite | Frage | Kennzahlen |
+|---|---|---|
+| 1 Lieferperformance | Wie gut liefert Olist? | Anzahl Bestellungen, Verspätungsquote, Lieferzeit (Median), Verspätung wenn verspätet (Median) |
+| 2 Lieferung & Zufriedenheit | Hängt die Zufriedenheit mit der Lieferung zusammen? | Review-Score, Anteil 1–2 Sterne, Anteil 4–5 Sterne, Score-Differenz, Sterne-Verteilung |
+| 3 Handlungsfelder | Wo sollte Olist ansetzen? | Anzahl verspäteter Bestellungen, Anteil Fokus-Bundesstaaten, Anteil Problem-Verkäufer, Anteil nur 1–3 Tage verspätet |

@@ -1,0 +1,128 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "a366bf397435295936ff",
+  "position": {
+    "x": 1136,
+    "y": 1024,
+    "z": 9500,
+    "height": 22,
+    "width": 320,
+    "tabOrder": 9500
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Verspätungsquote   0 % ",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#5B6B7F",
+                      "fontFamily": "Segoe UI"
+                    }
+                  },
+                  {
+                    "value": "■",
+                    "textStyle": {
+                      "fontSize": "12pt",
+                      "color": "#FDEBD9",
+                      "fontFamily": "Segoe UI"
+                    }
+                  },
+                  {
+                    "value": "■",
+                    "textStyle": {
+                      "fontSize": "12pt",
+                      "color": "#F8C9A0",
+                      "fontFamily": "Segoe UI"
+                    }
+                  },
+                  {
+                    "value": "■",
+                    "textStyle": {
+                      "fontSize": "12pt",
+                      "color": "#F2A469",
+                      "fontFamily": "Segoe UI"
+                    }
+                  },
+                  {
+                    "value": "■",
+                    "textStyle": {
+                      "fontSize": "12pt",
+                      "color": "#DB7238",
+                      "fontFamily": "Segoe UI"
+                    }
+                  },
+                  {
+                    "value": "■",
+                    "textStyle": {
+                      "fontSize": "12pt",
+                      "color": "#C2410C",
+                      "fontFamily": "Segoe UI"
+                    }
+                  },
+                  {
+                    "value": " 25 %",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#5B6B7F",
+                      "fontFamily": "Segoe UI"
+                    }
+                  }
+                ],
+                "horizontalTextAlignment": "left"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

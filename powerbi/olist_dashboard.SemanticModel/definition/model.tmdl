@@ -1,0 +1,30 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: de-DE
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["items_clean","orders_clean","order_category","order_seller"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table items_clean
+ref table DateTableTemplate_aa8025dd-c7e3-442e-99d7-05f0e07ac819
+ref table LocalDateTable_566a6f2e-d6e7-4d43-b11a-31ecd5cd6a82
+ref table orders_clean
+ref table LocalDateTable_97e19ffe-13c3-459d-a32c-b20d2e412711
+ref table LocalDateTable_88a76a32-eba4-49a2-9345-a1eb0bdca00c
+ref table LocalDateTable_0808d62c-55fd-4d5e-90a2-6b2817f82059
+ref table LocalDateTable_a951dd5d-a265-49d6-9116-9edc5a2af4c8
+ref table LocalDateTable_383a2ade-dfc9-4b03-8da6-e3fd86754402
+ref table LocalDateTable_b9dd77ff-587f-4614-8814-ef70dbf9a936
+ref table order_category
+ref table order_seller
+
+ref cultureInfo en-US
+

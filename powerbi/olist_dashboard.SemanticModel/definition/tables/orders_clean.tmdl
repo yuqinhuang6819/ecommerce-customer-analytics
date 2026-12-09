@@ -1,0 +1,521 @@
+table orders_clean
+	lineageTag: b952045f-778d-4fdd-927d-461461b06174
+
+	measure Geliefert = CALCULATE(COUNTROWS(orders_clean), orders_clean[is_delivered] = TRUE())
+		formatString: #,0
+		lineageTag: ba9e787f-8a95-464e-a364-db804dd192b7
+
+	measure Verspaetet = CALCULATE(COUNTROWS(orders_clean), orders_clean[is_late] = TRUE())
+		formatString: #,0
+		lineageTag: a08aa365-0c56-4b99-bd11-69af18ce986d
+
+	/// 0 Verspätungen ergeben 0 % statt BLANK; leer nur ohne gelieferte Bestellungen
+	measure Verspaetungsquote = IF([Geliefert] > 0, DIVIDE([Verspaetet] + 0, [Geliefert]))
+		formatString: 0.0\ %;-0.0\ %;0.0\ %
+		lineageTag: d819884e-0cda-4d97-a1dc-d3690c8541d9
+
+	measure 'Median Lieferzeit' = CALCULATE(MEDIAN(orders_clean[delivery_days]), orders_clean[is_delivered] = TRUE())
+		formatString: 0" Tage"
+		lineageTag: 4a5fff30-f756-442d-becd-df1d1a85a6cf
+
+	measure 'Median Verspaetung' = CALCULATE(MEDIAN(orders_clean[delay_days]), orders_clean[is_late] = TRUE())
+		formatString: 0" Tage"
+		lineageTag: b8140ebd-8368-48cd-b58f-8cf915232e2a
+
+	measure 'Avg Score' = CALCULATE(AVERAGE(orders_clean[review_score]), orders_clean[is_delivered] = TRUE())
+		formatString: 0.00
+		lineageTag: 155fe3b2-d9f8-435e-af8f-aba4ce4288bb
+
+	measure 'Anteil schlecht' =
+			
+			DIVIDE(
+			    CALCULATE(COUNTROWS(orders_clean), orders_clean[is_delivered] = TRUE(),
+			            orders_clean[review_score] <= 2, NOT ISBLANK(orders_clean[review_score])) + 0,
+			    CALCULATE(COUNTROWS(orders_clean), orders_clean[is_delivered] = TRUE(),
+			              NOT ISBLANK(orders_clean[review_score]))
+			)
+		formatString: 0.0\ %;-0.0\ %;0.0\ %
+		lineageTag: b58b9ebe-b0ec-47d1-92ee-2c8c25ebdeff
+
+	/// Anteil der gelieferten Bestellungen mit 4 oder 5 Sternen (nur Bestellungen mit Bewertung)
+	measure 'Anteil 4-5 Sterne' =
+			
+			DIVIDE(
+			    CALCULATE(COUNTROWS(orders_clean), orders_clean[is_delivered] = TRUE(),
+			            orders_clean[review_score] >= 4, NOT ISBLANK(orders_clean[review_score])),
+			    CALCULATE(COUNTROWS(orders_clean), orders_clean[is_delivered] = TRUE(),
+			              NOT ISBLANK(orders_clean[review_score]))
+			)
+		formatString: 0.0\ %" 4–5 Sterne"
+		lineageTag: 02308f6b-e344-427e-a1bd-4f1fda5731e0
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	/// Anzahl Monate im aktuellen Filter, z. B. "20 Monate" oder "1 Monat"
+	measure 'Monate Text' =
+			
+			VAR n = DISTINCTCOUNT(orders_clean[Monat])
+			RETURN IF(n = 1, "1 Monat", FORMAT(n, "0") & " Monate")
+		lineageTag: c31266f8-5d75-4058-93a4-ab09558dfd8d
+
+	/// Gelieferte Bestellungen mit Bewertung
+	measure Bewertungen = CALCULATE(COUNTROWS(orders_clean), orders_clean[is_delivered] = TRUE(), NOT ISBLANK(orders_clean[review_score]))
+		formatString: #,0
+		lineageTag: dd7a1b57-ffaf-4e33-80f5-763af8ad6e90
+
+	/// Durchschnittlicher Review-Score pünktlich minus verspätet
+	measure 'Score Differenz' = CALCULATE([Avg Score], orders_clean[Lieferstatus] = "pünktlich") - CALCULATE([Avg Score], orders_clean[Lieferstatus] = "verspätet")
+		formatString: 0.00" Punkte"
+		lineageTag: 1871c5ce-c48d-43c8-a048-04fa6f4a1d3a
+
+		annotation PBI_FormatHint = {"isCustom":true}
+
+	/// Anteil einer Sterne-Stufe an allen Bewertungen der Gruppe (für das 100-%-Balkendiagramm)
+	measure 'Anteil Sterne' = DIVIDE([Bewertungen], CALCULATE([Bewertungen], REMOVEFILTERS(orders_clean[Sterne])))
+		formatString: 0\ %;-0\ %;0\ %
+		lineageTag: c314bec5-9c7b-42fb-8654-a217ea9c7246
+
+	/// Anteil der Fokus-Bundesstaaten (RJ, BA, ES, CE) an allen verspäteten Bestellungen
+	measure 'Anteil Fokus-Staaten' = DIVIDE(CALCULATE([Verspaetet], orders_clean[customer_state] IN {"RJ", "BA", "ES", "CE"}), [Verspaetet])
+		formatString: 0.0\ %;-0.0\ %;0.0\ %
+		lineageTag: 5b3f718c-4430-4a3f-a06e-202eb0bb79ef
+
+	/// Anteil der Problem-Verkäufer an allen verspäteten Bestellungen
+	measure 'Anteil Problem-Verkaeufer' = DIVIDE(CALCULATE([Verspaetet], order_seller[Problem-Verkaeufer] = TRUE()), [Verspaetet])
+		formatString: 0.0\ %;-0.0\ %;0.0\ %
+		lineageTag: ffac4912-7b97-4806-9ffe-0d81ba69d9a9
+
+	/// Verspätungsquote nur für Bundesstaaten mit mind. 100 Lieferungen (für die Top-10-Auswahl)
+	measure 'Verspaetungsquote (mind. 100)' = IF([Geliefert] >= 100, [Verspaetungsquote])
+		formatString: 0.0\ %;-0.0\ %;0.0\ %
+		lineageTag: b6ea5169-b1ae-4d40-af97-e75de8f63b08
+
+	/// Anteil der verspäteten Bestellungen, die nur 1-3 Tage zu spät waren
+	measure 'Anteil 1-3 Tage verspaetet' = DIVIDE(CALCULATE([Verspaetet], orders_clean[delay_days] <= 3), [Verspaetet])
+		formatString: 0.0\ %;-0.0\ %;0.0\ %
+		lineageTag: 0cf77580-0e26-4e53-9732-5f57f9427496
+
+	column order_id
+		dataType: string
+		lineageTag: efd0d1d7-5adc-4ea3-ba34-648fd9c0e6c0
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: string
+		lineageTag: cf7bc686-29c9-49d0-a15b-3f112c3d2798
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_status
+		dataType: string
+		lineageTag: 93808601-9f16-4062-afcb-21cbe48e2931
+		summarizeBy: none
+		sourceColumn: order_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_purchase_timestamp
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 82aaecf4-8ed0-4e93-8c73-179a70f152f3
+		summarizeBy: none
+		sourceColumn: order_purchase_timestamp
+
+		variation Variation
+			isDefault
+			relationship: 46fbb26d-f89c-44c9-b861-8d84522dc2c3
+			defaultHierarchy: LocalDateTable_97e19ffe-13c3-459d-a32c-b20d2e412711.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_approved_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 192e2a9f-3de7-4007-ba4b-4bd47f141b3f
+		summarizeBy: none
+		sourceColumn: order_approved_at
+
+		variation Variation
+			isDefault
+			relationship: fc4d307d-00df-410e-950c-56c33a5cd9d0
+			defaultHierarchy: LocalDateTable_88a76a32-eba4-49a2-9345-a1eb0bdca00c.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_delivered_carrier_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 65486eef-db4e-4a3d-be1d-b3e7291d55c8
+		summarizeBy: none
+		sourceColumn: order_delivered_carrier_date
+
+		variation Variation
+			isDefault
+			relationship: 607f54f8-8a81-406e-854b-3e1ae45951a3
+			defaultHierarchy: LocalDateTable_0808d62c-55fd-4d5e-90a2-6b2817f82059.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_delivered_customer_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: ac7e7c7e-eb47-4cbe-a4e8-7a1996d5e9cb
+		summarizeBy: none
+		sourceColumn: order_delivered_customer_date
+
+		variation Variation
+			isDefault
+			relationship: 5f8ccdc9-a23c-4cc2-92c7-8227de446bd8
+			defaultHierarchy: LocalDateTable_a951dd5d-a265-49d6-9116-9edc5a2af4c8.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_estimated_delivery_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: e9e10a70-949c-4452-b678-3cb614a19587
+		summarizeBy: none
+		sourceColumn: order_estimated_delivery_date
+
+		variation Variation
+			isDefault
+			relationship: b2479bbb-b4b1-42e8-93be-68585dab4c27
+			defaultHierarchy: LocalDateTable_383a2ade-dfc9-4b03-8da6-e3fd86754402.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column carrier_date_invalid
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 546261bc-1121-4f57-adf9-3f3820bf793e
+		summarizeBy: none
+		sourceColumn: carrier_date_invalid
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_delivered
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: a9b944aa-2008-4376-baf3-5addb4953bfa
+		summarizeBy: none
+		sourceColumn: is_delivered
+
+		annotation SummarizationSetBy = Automatic
+
+	column delivery_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 7baa25e0-362e-437a-ad27-edc45a1b4fe5
+		summarizeBy: sum
+		sourceColumn: delivery_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column delay_days
+		dataType: int64
+		formatString: 0
+		lineageTag: edbdd045-f9a9-4568-8297-b422a89cf411
+		summarizeBy: sum
+		sourceColumn: delay_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_late
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 5b05f757-6bf6-4ae9-b8ef-37194f78f350
+		summarizeBy: none
+		sourceColumn: is_late
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_unique_id
+		dataType: string
+		lineageTag: 4a0c75ef-6624-43a1-b171-10af778154c4
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_state
+		dataType: string
+		lineageTag: ed91c0b4-2ed7-4dd9-b8a9-d8a96af8877c
+		summarizeBy: none
+		sourceColumn: customer_state
+
+		annotation SummarizationSetBy = Automatic
+
+	column review_score
+		dataType: int64
+		formatString: 0
+		lineageTag: 46fb321e-53a1-4cbd-bca1-9cddb8483071
+		summarizeBy: sum
+		sourceColumn: review_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_comment
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 06297675-7b69-4720-b713-2aa06e3fbe15
+		summarizeBy: none
+		sourceColumn: has_comment
+
+		annotation SummarizationSetBy = Automatic
+
+	column review_creation_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: fe4317ef-468b-4010-bbc7-887705c3ac84
+		summarizeBy: none
+		sourceColumn: review_creation_date
+
+		variation Variation
+			isDefault
+			relationship: 637b9356-d67c-41db-852e-61c013baca22
+			defaultHierarchy: LocalDateTable_b9dd77ff-587f-4614-8814-ef70dbf9a936.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_items
+		dataType: int64
+		formatString: 0
+		lineageTag: 3bec3ab1-6de8-490d-a83a-f33ee0ac5be9
+		summarizeBy: sum
+		sourceColumn: n_items
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_sellers
+		dataType: int64
+		formatString: 0
+		lineageTag: 4d3c21eb-d29b-4a4a-8a53-9088d525bbce
+		summarizeBy: sum
+		sourceColumn: n_sellers
+
+		annotation SummarizationSetBy = Automatic
+
+	column items_price
+		dataType: double
+		lineageTag: 930f445d-2157-4f2d-9cec-80f8f96ee933
+		summarizeBy: sum
+		sourceColumn: items_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column freight_value
+		dataType: double
+		lineageTag: d4119d59-2be7-40a0-ab75-5d341d06a750
+		summarizeBy: sum
+		sourceColumn: freight_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column payment_value
+		dataType: double
+		lineageTag: f672a7ba-c25c-4b20-9f42-30b412ddf87d
+		summarizeBy: sum
+		sourceColumn: payment_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column n_payments
+		dataType: int64
+		formatString: 0
+		lineageTag: ea08fe60-dffa-4f42-afc8-488935fc229f
+		summarizeBy: sum
+		sourceColumn: n_payments
+
+		annotation SummarizationSetBy = Automatic
+
+	column installments
+		dataType: int64
+		formatString: 0
+		lineageTag: bd20edc6-9293-4d55-a56f-45c4ef3ae144
+		summarizeBy: sum
+		sourceColumn: installments
+
+		annotation SummarizationSetBy = Automatic
+
+	column payment_type
+		dataType: string
+		lineageTag: cb1b5896-8c32-4af2-8858-4a958aaa2e2b
+		summarizeBy: none
+		sourceColumn: payment_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column review_before_delivery
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: aaf6e9ef-4933-4c2b-900f-b6cd83fa794a
+		summarizeBy: none
+		sourceColumn: review_before_delivery
+
+		annotation SummarizationSetBy = Automatic
+
+	column Monat = FORMAT(orders_clean[order_purchase_timestamp], "YYYY-MM")
+		lineageTag: f8263e08-28a5-47cf-8c5b-178ac4a5548f
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column Lieferstatus =
+			
+			IF(
+			    ISBLANK(orders_clean[is_late]), BLANK(),
+			    IF(orders_clean[is_late], "verspätet", "pünktlich")
+			)
+		lineageTag: 975ae28d-9ffa-4e50-a144-6b6012003671
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Verspaetung Gruppe' =
+			
+			SWITCH(
+			    TRUE(),
+			    ISBLANK(orders_clean[delay_days]), BLANK(),
+			    orders_clean[delay_days] <= -8, "> 7 Tage früher",
+			    orders_clean[delay_days] <= 0,  "0–7 Tage früher",
+			    orders_clean[delay_days] <= 3,  "1–3 Tage später",
+			    orders_clean[delay_days] <= 7,  "4–7 Tage später",
+			    orders_clean[delay_days] <= 14, "8–14 Tage später",
+			    "> 14 Tage später"
+			)
+		lineageTag: c99b917a-6394-4ba2-86a5-5eed4559858e
+		summarizeBy: none
+		sortByColumn: 'Verspaetung Sort'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Bundesstaat Karte' =
+			
+			VAR s = orders_clean[customer_state]
+			VAR n = SWITCH ( s,
+			    "AC","Acre", "AL","Alagoas", "AP","Amapá", "AM","Amazonas",
+			    "BA","Bahia", "CE","Ceará", "DF","Distrito Federal",
+			    "ES","Espírito Santo", "GO","Goiás", "MA","Maranhão",
+			    "MT","Mato Grosso", "MS","Mato Grosso do Sul", "MG","Minas Gerais",
+			    "PA","Pará", "PB","Paraíba", "PR","Paraná", "PE","Pernambuco",
+			    "PI","Piauí", "RJ","Rio de Janeiro", "RN","Rio Grande do Norte",
+			    "RS","Rio Grande do Sul", "RO","Rondônia", "RR","Roraima",
+			    "SC","Santa Catarina", "SP","São Paulo", "SE","Sergipe",
+			    "TO","Tocantins", s )
+			RETURN n & ", Brazil"
+		lineageTag: 706956e0-079f-4976-8cf6-8e62229aaa6b
+		dataCategory: StateOrProvince
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Kurzer Monatsname für Achsen, z. B. "Jan 17"; sortiert nach Monat
+	column 'Monat Label' =
+			
+			VAR d = orders_clean[order_purchase_timestamp]
+			RETURN
+			    SWITCH(MONTH(d), 1, "Jan", 2, "Feb", 3, "Mär", 4, "Apr", 5, "Mai", 6, "Jun",
+			                     7, "Jul", 8, "Aug", 9, "Sep", 10, "Okt", 11, "Nov", 12, "Dez")
+			        & " " & FORMAT(d, "yy")
+		lineageTag: acfb2ee3-2a2f-4997-b02d-1989670221f6
+		summarizeBy: none
+		sortByColumn: Monat
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Abweichung Zustellung vs. geschätztes Datum in Gruppen (negativ = früher)
+	column 'Abweichung Gruppe' =
+			
+			VAR t = orders_clean[delay_days]
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK(t), BLANK(),
+			        t <= -20, "20+",
+			        t <= -15, "15–19",
+			        t <= -10, "10–14",
+			        t <= -5,  "5–9",
+			        t <= -1,  "1–4",
+			        t <= 0,   "0",
+			        t <= 3,   "1–3",
+			        t <= 7,   "4–7",
+			        t <= 14,  "8–14",
+			        "15+"
+			    )
+		lineageTag: d095766a-f690-4491-9b3a-e8ace57a1451
+		summarizeBy: none
+		sortByColumn: 'Abweichung Sort'
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Sortierreihenfolge für 'Abweichung Gruppe'
+	column 'Abweichung Sort' =
+			
+			VAR t = orders_clean[delay_days]
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK(t), BLANK(),
+			        t <= -20, 1, t <= -15, 2, t <= -10, 3, t <= -5, 4, t <= -1, 5,
+			        t <= 0, 6, t <= 3, 7, t <= 7, 8, t <= 14, 9, 10
+			    )
+		isHidden
+		lineageTag: ef00a27c-8703-482f-a389-47fe3872ab8b
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Sortierreihenfolge für 'Verspaetung Gruppe' (früh nach spät)
+	column 'Verspaetung Sort' =
+			
+			SWITCH(
+			    TRUE(),
+			    ISBLANK(orders_clean[delay_days]), BLANK(),
+			    orders_clean[delay_days] <= -8, 1,
+			    orders_clean[delay_days] <= 0,  2,
+			    orders_clean[delay_days] <= 3,  3,
+			    orders_clean[delay_days] <= 7,  4,
+			    orders_clean[delay_days] <= 14, 5,
+			    6
+			)
+		isHidden
+		lineageTag: 33bcfce0-e856-4a48-853c-4471cc1231c4
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Sterne als Text für die Legende, z. B. "5 ★"
+	column Sterne = IF(ISBLANK(orders_clean[review_score]), BLANK(), FORMAT(orders_clean[review_score], "0") & " ★")
+		lineageTag: 51796c97-69d5-47ba-87fe-a6122dbfe44b
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition orders_clean = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "olist"),
+				    public_orders_clean = Source{[Schema="public",Item="orders_clean"]}[Data],
+				    #"Removed Columns" = Table.RemoveColumns(public_orders_clean,{"public.items_clean"}),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Removed Columns",{{"review_score", Int64.Type}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

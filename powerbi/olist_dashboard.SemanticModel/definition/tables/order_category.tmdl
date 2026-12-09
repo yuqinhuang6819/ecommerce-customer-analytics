@@ -1,0 +1,41 @@
+table order_category
+	lineageTag: 727f2a29-3d70-4198-a8fa-96588f9be555
+
+	column order_id
+		dataType: string
+		lineageTag: bd04863d-fac5-4f19-afd8-727626edc623
+		summarizeBy: none
+		sourceColumn: order_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column category
+		dataType: string
+		lineageTag: a3becc68-d58d-4d29-a145-4fed8a68180b
+		summarizeBy: none
+		sourceColumn: category
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition order_category = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "olist"),
+				    public_items_clean = Source{[Schema="public",Item="items_clean"]}[Data],
+				    #"Removed Columns" = Table.RemoveColumns(public_items_clean,{"public.orders_clean"}),
+				    #"Removed Other Columns" = Table.SelectColumns(#"Removed Columns",{"order_id", "category"}),
+				    #"Removed Duplicates" = Table.Distinct(#"Removed Other Columns")
+				in
+				    #"Removed Duplicates"
+
+	changedProperty = IsHidden
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
