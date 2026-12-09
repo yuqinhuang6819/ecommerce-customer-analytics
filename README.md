@@ -46,6 +46,7 @@ Interaktives Power-BI-Dashboard mit drei Seiten. Es folgt einer Geschichte: Wie 
 - Quelle: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (Kaggle), 9 CSV-Dateien, rund 99.000 Bestellungen
 - Lizenz: CC BY-NC-SA 4.0. Die Daten sind **nicht** im Repository und müssen selbst heruntergeladen werden.
 - Analysezeitraum: Januar 2017 bis August 2018
+- Kartengrundlage: `brazil-states.geojson` aus dem Open-Source-Projekt click_that_hood (Code for America), vereinfacht und als TopoJSON gespeichert
 - Basis der meisten Kennzahlen: 96.203 gelieferte Bestellungen
 
 ## Vorgehen
